@@ -1,0 +1,12 @@
+{
+  "pets": [
+    {"name": "Buddy", "species": "dog", "available": true},
+    {"name": "Whiskers", "species": "cat", "available": true},
+    {"name": "Tweety", "species": "bird", "available": true},
+    {"name": "Nibbles", "species": "hamster", "available": true},
+    {"name": "Goldie", "species": "fish", "available": true},
+    {"name": "Rex", "species": "dog", "available": true},
+    {"name": "Mittens", "species": "cat", "available": true},
+    {"name": "Rocky", "species": "turtle", "available": true}
+  ]
+}
