@@ -4,8 +4,8 @@ import pytest
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.concepts.pet.models import PetDB, PetStatus
 from app.database import Base, generate_id
-from app.models import Pet
 from app.services.inventory_service import InventoryService
 
 
@@ -29,11 +29,11 @@ class TestInventoryService:
     def test_mark_unavailable_success(
         self, test_session: Session, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        pet = Pet(
+        pet = PetDB(
             id=generate_id(),
             name="Fluffy",
             species="cat",
-            available=True,
+            status=PetStatus.AVAILABLE.value,
         )
         test_session.add(pet)
         test_session.commit()
@@ -42,7 +42,7 @@ class TestInventoryService:
         service.mark_unavailable(pet_id=str(pet.id), reason="Medical issue")
 
         test_session.refresh(pet)
-        assert pet.available is False  # type: ignore[comparison-overlap]
+        assert pet.status == PetStatus.UNAVAILABLE.value
 
         captured = capsys.readouterr()
         assert "Waitlist notification for pet" in captured.out

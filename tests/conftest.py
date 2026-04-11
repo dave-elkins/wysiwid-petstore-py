@@ -10,8 +10,6 @@ os.environ["DATABASE_URL"] = "sqlite:///./test_pets.db"
 
 from app import main
 from app.database import Base, get_db
-from app.routers import pets
-from app.services.adoption_service import AdoptionService
 
 
 @pytest.fixture(scope="function", autouse=True)
@@ -37,13 +35,7 @@ def client(test_session: Session) -> Generator[TestClient, None, None]:
     def override_get_db() -> Generator[Session, None, None]:
         yield test_session
 
-    def override_get_adoption_service() -> AdoptionService:
-        return AdoptionService(db=test_session)
-
     main.app.dependency_overrides[get_db] = override_get_db
-    main.app.dependency_overrides[pets.get_adoption_service] = (
-        override_get_adoption_service
-    )
 
     with TestClient(main.app, raise_server_exceptions=False) as test_client:
         yield test_client
@@ -53,14 +45,14 @@ def client(test_session: Session) -> Generator[TestClient, None, None]:
 
 @pytest.fixture
 def sample_pet(test_session: Session) -> dict[str, Any]:
+    from app.concepts.pet.models import PetDB, PetStatus
     from app.database import generate_id
-    from app.models import Pet
 
-    pet = Pet(
+    pet = PetDB(
         id=generate_id(),
         name="Fluffy",
         species="cat",
-        available=True,
+        status=PetStatus.AVAILABLE.value,
     )
     test_session.add(pet)
     test_session.commit()
@@ -69,5 +61,5 @@ def sample_pet(test_session: Session) -> dict[str, Any]:
         "id": pet.id,
         "name": pet.name,
         "species": pet.species,
-        "available": pet.available,
+        "status": pet.status,
     }

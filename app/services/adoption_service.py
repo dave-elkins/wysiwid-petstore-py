@@ -1,7 +1,9 @@
 from sqlalchemy.orm import Session
 
-from app.database import SessionLocal, generate_id
-from app.models import Adoption, Pet
+from app.concepts.pet.actions import PetNotAvailable, PetNotFound, mark_unavailable
+from app.concepts.pet.store import get_pet
+from app.database import generate_id
+from app.models import Adoption
 from app.services.notification_service import NotificationService
 
 
@@ -12,21 +14,17 @@ class AdoptionService:
 
     @property
     def db(self) -> Session:
-        if self._db is None:
-            return SessionLocal()
         return self._db
 
     def process_adoption(
         self, pet_id: str, adopter_name: str, adopter_email: str
     ) -> Adoption:
-        # Get the pet
-        pet = self.db.query(Pet).filter(Pet.id == pet_id).first()
-        if not pet:
+        pet_db = get_pet(self.db, pet_id)
+        if not pet_db:
             raise ValueError(f"Pet {pet_id} not found")
-        if not pet.available:
+        if pet_db.status != "available":
             raise ValueError(f"Pet {pet_id} is already adopted")
 
-        # Create adoption record
         adoption = Adoption(
             id=generate_id(),
             pet_id=pet_id,
@@ -35,12 +33,12 @@ class AdoptionService:
         )
         self.db.add(adoption)
 
-        # Update inventory — AdoptionService directly mutates Pet state
-        pet.available = False  # type: ignore[assignment]
-        self.db.commit()
+        try:
+            mark_unavailable(self.db, pet_id, reason=f"adopted by {adopter_name}")
+        except (PetNotFound, PetNotAvailable):
+            pass
 
-        # Send notification — AdoptionService directly calls NotificationService
-        pet_name = str(pet.name)
+        pet_name = pet_db.name
         self.notifications.send_adoption_confirmation(
             to=adopter_email, pet_name=pet_name
         )
