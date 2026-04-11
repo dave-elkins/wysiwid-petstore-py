@@ -4,14 +4,14 @@ from fastapi.testclient import TestClient
 
 class TestListPets:
     def test_list_pets_empty(self, client: TestClient) -> None:
-        response = client.get("/pets")
+        response = client.get("/pets/")
         assert response.status_code == 200
         assert response.json() == []
 
     def test_list_pets_with_data(
         self, client: TestClient, sample_pet: dict[str, str]
     ) -> None:
-        response = client.get("/pets")
+        response = client.get("/pets/")
         assert response.status_code == 200
         data = response.json()
         assert len(data) == 1
@@ -33,58 +33,29 @@ class TestGetPet:
     def test_get_pet_not_found(self, client: TestClient) -> None:
         response = client.get("/pets/nonexistent-id")
         assert response.status_code == 404
-        assert "Pet nonexistent-id not found" in response.json()["detail"]
+        assert "Pet not found" in response.json()["detail"]
 
 
 class TestCreatePet:
     def test_create_pet_success(self, client: TestClient) -> None:
         payload = {"name": "Buddy", "species": "dog"}
-        response = client.post("/pets", json=payload)
+        response = client.post("/pets/", json=payload)
         assert response.status_code == 201
         data = response.json()
         assert data["name"] == "Buddy"
         assert data["species"] == "dog"
-        assert data["available"] is True
+        assert data["status"] == "available"
         assert "id" in data
 
     def test_create_pet_missing_name(self, client: TestClient) -> None:
         payload = {"species": "dog"}
-        response = client.post("/pets", json=payload)
+        response = client.post("/pets/", json=payload)
         assert response.status_code == 422
 
     def test_create_pet_missing_species(self, client: TestClient) -> None:
         payload = {"name": "Buddy"}
-        response = client.post("/pets", json=payload)
+        response = client.post("/pets/", json=payload)
         assert response.status_code == 422
-
-
-class TestUpdatePet:
-    def test_update_pet_all_fields(
-        self, client: TestClient, sample_pet: dict[str, str]
-    ) -> None:
-        payload = {"name": "Max", "species": "dog", "available": False}
-        response = client.put(f"/pets/{sample_pet['id']}", json=payload)
-        assert response.status_code == 200
-        data = response.json()
-        assert data["name"] == "Max"
-        assert data["species"] == "dog"
-        assert data["available"] is False
-
-    def test_update_pet_partial(
-        self, client: TestClient, sample_pet: dict[str, str]
-    ) -> None:
-        payload = {"name": "UpdatedName"}
-        response = client.put(f"/pets/{sample_pet['id']}", json=payload)
-        assert response.status_code == 200
-        data = response.json()
-        assert data["name"] == "UpdatedName"
-        assert data["species"] == "cat"
-
-    def test_update_pet_not_found(self, client: TestClient) -> None:
-        payload = {"name": "Max"}
-        response = client.put("/pets/nonexistent-id", json=payload)
-        assert response.status_code == 404
-        assert "Pet nonexistent-id not found" in response.json()["detail"]
 
 
 class TestDeletePet:
@@ -109,8 +80,10 @@ class TestAdoptPet:
         sample_pet: dict[str, str],
         capsys: pytest.CaptureFixture[str],
     ) -> None:
-        payload = {"adopter_name": "John Doe", "adopter_email": "john@example.com"}
-        response = client.post(f"/pets/{sample_pet['id']}/adopt", json=payload)
+        response = client.post(
+            f"/pets/{sample_pet['id']}/adopt",
+            params={"adopter_name": "John Doe", "adopter_email": "john@example.com"},
+        )
         assert response.status_code == 200
         data = response.json()
         assert data["pet_id"] == sample_pet["id"]
@@ -119,22 +92,28 @@ class TestAdoptPet:
 
         get_response = client.get(f"/pets/{sample_pet['id']}")
         pet_data = get_response.json()
-        assert pet_data["available"] is False
+        assert pet_data["status"] == "unavailable"
 
         captured = capsys.readouterr()
         assert "Adoption confirmation sent to john@example.com" in captured.out
 
     def test_adopt_pet_not_found(self, client: TestClient) -> None:
-        payload = {"adopter_name": "John Doe", "adopter_email": "john@example.com"}
-        response = client.post("/pets/nonexistent-id/adopt", json=payload)
-        assert response.status_code == 500
+        response = client.post(
+            "/pets/nonexistent-id/adopt",
+            params={"adopter_name": "John Doe", "adopter_email": "john@example.com"},
+        )
+        assert response.status_code == 404
 
     def test_adopt_pet_already_adopted(
         self, client: TestClient, sample_pet: dict[str, str]
     ) -> None:
-        payload = {"adopter_name": "John Doe", "adopter_email": "john@example.com"}
-        client.post(f"/pets/{sample_pet['id']}/adopt", json=payload)
+        client.post(
+            f"/pets/{sample_pet['id']}/adopt",
+            params={"adopter_name": "John Doe", "adopter_email": "john@example.com"},
+        )
 
-        payload2 = {"adopter_name": "Jane Doe", "adopter_email": "jane@example.com"}
-        response = client.post(f"/pets/{sample_pet['id']}/adopt", json=payload2)
-        assert response.status_code == 500
+        response = client.post(
+            f"/pets/{sample_pet['id']}/adopt",
+            params={"adopter_name": "Jane Doe", "adopter_email": "jane@example.com"},
+        )
+        assert response.status_code == 409

@@ -4,8 +4,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 
+from app.concepts.pet.router import router as pet_router
 from app.database import init_db
-from app.routers import pets
 
 
 @asynccontextmanager
@@ -21,7 +21,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.include_router(pets.router)
+app.include_router(pet_router)
 
 
 @app.get("/", include_in_schema=False)

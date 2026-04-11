@@ -1,26 +1,21 @@
 from sqlalchemy.orm import Session
 
-from app.database import SessionLocal
-from app.models import Pet
+from app.concepts.pet.actions import mark_unavailable as pet_mark_unavailable
+from app.concepts.pet.store import get_pet
+from app.services.notification_service import NotificationService
 
 
 class InventoryService:
     def __init__(self, db: Session | None = None) -> None:
         self._db = db
+        self.notifications = NotificationService()
 
     @property
     def db(self) -> Session:
-        if self._db is None:
-            return SessionLocal()
         return self._db
 
     def mark_unavailable(self, pet_id: str, reason: str) -> None:
-        pet = self.db.query(Pet).filter(Pet.id == pet_id).first()
+        pet = get_pet(self.db, pet_id)
         if pet:
-            pet.available = False  # type: ignore[assignment]
-            self.db.commit()
-            from app.services.notification_service import NotificationService
-
-            NotificationService().send_waitlist_notification(
-                pet_id=pet_id, reason=reason
-            )
+            pet_mark_unavailable(self.db, pet_id, reason=reason)
+            self.notifications.send_waitlist_notification(pet_id=pet_id, reason=reason)

@@ -4,8 +4,8 @@ import pytest
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.concepts.pet.models import PetDB, PetStatus
 from app.database import Base, generate_id
-from app.models import Pet
 from app.services.adoption_service import AdoptionService
 
 
@@ -29,11 +29,11 @@ class TestAdoptionService:
     def test_process_adoption_success(
         self, test_session: Session, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        pet = Pet(
+        pet = PetDB(
             id=generate_id(),
             name="Fluffy",
             species="cat",
-            available=True,
+            status=PetStatus.AVAILABLE.value,
         )
         test_session.add(pet)
         test_session.commit()
@@ -50,7 +50,7 @@ class TestAdoptionService:
         assert adoption.adopter_email == "john@example.com"
 
         test_session.refresh(pet)
-        assert pet.available is False  # type: ignore[comparison-overlap]
+        assert pet.status == PetStatus.UNAVAILABLE.value
 
         captured = capsys.readouterr()
         assert "Adoption confirmation sent to john@example.com" in captured.out
@@ -66,11 +66,11 @@ class TestAdoptionService:
             )
 
     def test_process_adoption_pet_unavailable(self, test_session: Session) -> None:
-        pet = Pet(
+        pet = PetDB(
             id=generate_id(),
             name="Fluffy",
             species="cat",
-            available=False,
+            status=PetStatus.UNAVAILABLE.value,
         )
         test_session.add(pet)
         test_session.commit()
