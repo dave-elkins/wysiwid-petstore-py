@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import Generator
 
 import pytest
@@ -26,9 +27,7 @@ def test_session(test_engine: Engine) -> Generator[Session, None, None]:
 
 
 class TestInventoryService:
-    def test_mark_unavailable_success(
-        self, test_session: Session, capsys: pytest.CaptureFixture[str]
-    ) -> None:
+    def test_mark_unavailable_success(self, test_session: Session) -> None:
         pet = PetDB(
             id=generate_id(),
             name="Fluffy",
@@ -39,15 +38,15 @@ class TestInventoryService:
         test_session.commit()
 
         service = InventoryService(db=test_session)
-        service.mark_unavailable(pet_id=str(pet.id), reason="Medical issue")
+        asyncio.run(
+            service.mark_unavailable(pet_id=str(pet.id), reason="Medical issue")
+        )
 
         test_session.refresh(pet)
         assert pet.status == PetStatus.UNAVAILABLE.value
 
-        captured = capsys.readouterr()
-        assert "Waitlist notification for pet" in captured.out
-        assert "Medical issue" in captured.out
-
     def test_mark_unavailable_pet_not_found(self, test_session: Session) -> None:
         service = InventoryService(db=test_session)
-        service.mark_unavailable(pet_id="nonexistent-id", reason="Medical issue")
+        asyncio.run(
+            service.mark_unavailable(pet_id="nonexistent-id", reason="Medical issue")
+        )

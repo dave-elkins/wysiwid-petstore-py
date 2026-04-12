@@ -1,8 +1,7 @@
 from . import actions, store
-from .models import ActionRecord, PetIn, PetOut, PetStatus, PetStatusUpdate
+from .models import PetIn, PetOut, PetStatus, PetStatusUpdate
 
 __all__ = [
-    "ActionRecord",
     "PetIn",
     "PetOut",
     "PetStatus",
