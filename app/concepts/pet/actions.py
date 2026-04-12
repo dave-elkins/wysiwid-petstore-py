@@ -1,7 +1,9 @@
 from sqlalchemy.orm import Session
 
+from app.core import ActionRecord
+
 from . import store
-from .models import ActionRecord, PetIn, PetOut, PetStatus
+from .models import PetIn, PetOut, PetStatus
 
 
 class PetNotFound(Exception):
@@ -22,7 +24,7 @@ def add(db: Session, data: PetIn) -> ActionRecord:
         age_years=data.age_years,
     )
     pet_out = PetOut.model_validate(pet_db)
-    return ActionRecord.make("add", pet_out)
+    return ActionRecord.make("pet", "add", pet_out)
 
 
 def remove(db: Session, pet_id: str) -> ActionRecord:
@@ -31,12 +33,12 @@ def remove(db: Session, pet_id: str) -> ActionRecord:
     if not pet_db:
         raise PetNotFound(f"Pet {pet_id} not found")
 
-    pet_out = PetOut.model_validate(pet_db)  # capture before deletion
+    pet_out = PetOut.model_validate(pet_db)
     store.delete_pet(db, pet_id)
-    return ActionRecord.make("remove", pet_out)
+    return ActionRecord.make("pet", "remove", pet_out)
 
 
-def mark_unavailable(
+async def mark_unavailable(
     db: Session, pet_id: str, reason: str | None = None
 ) -> ActionRecord:
     """Mark a pet as unavailable (adopted, sick, reserved, etc.)."""
@@ -48,10 +50,10 @@ def mark_unavailable(
 
     updated = store.set_pet_status(db, pet_id, PetStatus.UNAVAILABLE)
     pet_out = PetOut.model_validate(updated)
-    return ActionRecord.make("mark_unavailable", pet_out)
+    return ActionRecord.make("pet", "mark_unavailable", pet_out)
 
 
-def mark_available(db: Session, pet_id: str) -> ActionRecord:
+async def mark_available(db: Session, pet_id: str) -> ActionRecord:
     """Mark a previously unavailable pet as available again."""
     pet_db = store.get_pet(db, pet_id)
     if not pet_db:
@@ -59,7 +61,7 @@ def mark_available(db: Session, pet_id: str) -> ActionRecord:
 
     updated = store.set_pet_status(db, pet_id, PetStatus.AVAILABLE)
     pet_out = PetOut.model_validate(updated)
-    return ActionRecord.make("mark_available", pet_out)
+    return ActionRecord.make("pet", "mark_available", pet_out)
 
 
 def get(db: Session, pet_id: str) -> PetOut:

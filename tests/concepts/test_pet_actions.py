@@ -1,3 +1,5 @@
+import asyncio
+
 import pytest
 from sqlalchemy.orm import Session
 
@@ -35,8 +37,8 @@ class TestRemove:
 
 class TestMarkUnavailable:
     def test_mark_unavailable_success(self, test_session: Session, created_pet) -> None:
-        record = actions.mark_unavailable(
-            test_session, created_pet.id, reason="adopted"
+        record = asyncio.run(
+            actions.mark_unavailable(test_session, created_pet.id, reason="adopted")
         )
 
         assert record.action == "mark_unavailable"
@@ -45,37 +47,41 @@ class TestMarkUnavailable:
     def test_mark_unavailable_with_reason(
         self, test_session: Session, created_pet
     ) -> None:
-        record = actions.mark_unavailable(
-            test_session, created_pet.id, reason="needs medical care"
+        record = asyncio.run(
+            actions.mark_unavailable(
+                test_session, created_pet.id, reason="needs medical care"
+            )
         )
 
         assert record.action == "mark_unavailable"
 
     def test_mark_unavailable_not_found(self, test_session: Session) -> None:
         with pytest.raises(PetNotFound):
-            actions.mark_unavailable(test_session, "nonexistent-id", reason="test")
+            asyncio.run(
+                actions.mark_unavailable(test_session, "nonexistent-id", reason="test")
+            )
 
     def test_mark_unavailable_already_unavailable(
         self, test_session: Session, created_pet
     ) -> None:
-        actions.mark_unavailable(test_session, created_pet.id)
+        asyncio.run(actions.mark_unavailable(test_session, created_pet.id))
 
         with pytest.raises(PetNotAvailable):
-            actions.mark_unavailable(test_session, created_pet.id)
+            asyncio.run(actions.mark_unavailable(test_session, created_pet.id))
 
 
 class TestMarkAvailable:
     def test_mark_available_success(self, test_session: Session, created_pet) -> None:
-        actions.mark_unavailable(test_session, created_pet.id)
+        asyncio.run(actions.mark_unavailable(test_session, created_pet.id))
 
-        record = actions.mark_available(test_session, created_pet.id)
+        record = asyncio.run(actions.mark_available(test_session, created_pet.id))
 
         assert record.action == "mark_available"
         assert record.payload.status == PetStatus.AVAILABLE
 
     def test_mark_available_not_found(self, test_session: Session) -> None:
         with pytest.raises(PetNotFound):
-            actions.mark_available(test_session, "nonexistent-id")
+            asyncio.run(actions.mark_available(test_session, "nonexistent-id"))
 
 
 class TestGet:
@@ -100,10 +106,10 @@ class TestListAll:
         assert len(pets) == 2
 
     def test_list_all_filters_by_status(self, test_session: Session) -> None:
-        pet1 = actions.add(test_session, PetIn(name="Pet1", species="dog"))
+        actions.add(test_session, PetIn(name="Pet1", species="dog"))
         pet2 = actions.add(test_session, PetIn(name="Pet2", species="cat"))
 
-        actions.mark_unavailable(test_session, pet2.payload.id)
+        asyncio.run(actions.mark_unavailable(test_session, pet2.payload.id))
 
         available = actions.list_all(test_session, status=PetStatus.AVAILABLE)
 

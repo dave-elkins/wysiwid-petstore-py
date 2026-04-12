@@ -1,5 +1,4 @@
 from enum import Enum
-from typing import Any
 
 from pydantic import BaseModel
 from sqlalchemy import String
@@ -50,13 +49,3 @@ class PetOut(BaseModel):
 
 class PetStatusUpdate(BaseModel):
     reason: str | None = None
-
-
-class ActionRecord(BaseModel):
-    concept: str
-    action: str
-    payload: Any
-
-    @classmethod
-    def make(cls, action: str, payload: Any) -> "ActionRecord":
-        return cls(concept="pet", action=action, payload=payload)

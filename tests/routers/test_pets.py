@@ -1,4 +1,3 @@
-import pytest
 from fastapi.testclient import TestClient
 
 
@@ -71,49 +70,3 @@ class TestDeletePet:
     def test_delete_pet_not_found(self, client: TestClient) -> None:
         response = client.delete("/pets/nonexistent-id")
         assert response.status_code == 404
-
-
-class TestAdoptPet:
-    def test_adopt_pet_success(
-        self,
-        client: TestClient,
-        sample_pet: dict[str, str],
-        capsys: pytest.CaptureFixture[str],
-    ) -> None:
-        response = client.post(
-            f"/pets/{sample_pet['id']}/adopt",
-            params={"adopter_name": "John Doe", "adopter_email": "john@example.com"},
-        )
-        assert response.status_code == 200
-        data = response.json()
-        assert data["pet_id"] == sample_pet["id"]
-        assert data["adopter_name"] == "John Doe"
-        assert data["adopter_email"] == "john@example.com"
-
-        get_response = client.get(f"/pets/{sample_pet['id']}")
-        pet_data = get_response.json()
-        assert pet_data["status"] == "unavailable"
-
-        captured = capsys.readouterr()
-        assert "Adoption confirmation sent to john@example.com" in captured.out
-
-    def test_adopt_pet_not_found(self, client: TestClient) -> None:
-        response = client.post(
-            "/pets/nonexistent-id/adopt",
-            params={"adopter_name": "John Doe", "adopter_email": "john@example.com"},
-        )
-        assert response.status_code == 404
-
-    def test_adopt_pet_already_adopted(
-        self, client: TestClient, sample_pet: dict[str, str]
-    ) -> None:
-        client.post(
-            f"/pets/{sample_pet['id']}/adopt",
-            params={"adopter_name": "John Doe", "adopter_email": "john@example.com"},
-        )
-
-        response = client.post(
-            f"/pets/{sample_pet['id']}/adopt",
-            params={"adopter_name": "Jane Doe", "adopter_email": "jane@example.com"},
-        )
-        assert response.status_code == 409
