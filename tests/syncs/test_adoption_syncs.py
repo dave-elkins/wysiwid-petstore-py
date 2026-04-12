@@ -83,7 +83,15 @@ class TestAdoptionSyncsIntegration:
             adopter_name="John Doe",
             adopter_email="john@example.com",
         )
-        asyncio.run(engine.fire(test_session, adoption_actions.process, adoption_data))
+        asyncio.run(
+            engine.fire(
+                test_session,
+                "adoption",
+                "process",
+                adoption_actions.process,
+                data=adoption_data,
+            )
+        )
 
         updated_pet = pet_actions.get(test_session, pet.id)
         assert updated_pet.status == PetStatus.UNAVAILABLE
@@ -102,7 +110,15 @@ class TestAdoptionSyncsIntegration:
             adopter_name="Jane Doe",
             adopter_email="jane@example.com",
         )
-        asyncio.run(engine.fire(test_session, adoption_actions.process, adoption_data))
+        asyncio.run(
+            engine.fire(
+                test_session,
+                "adoption",
+                "process",
+                adoption_actions.process,
+                data=adoption_data,
+            )
+        )
 
         notifications = notification_store.get_all_notifications(test_session)
         assert len(notifications) >= 1

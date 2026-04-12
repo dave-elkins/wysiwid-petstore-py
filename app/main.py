@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 
 from app.concepts.adoption.router import router as adoption_router
+from app.concepts.appointments.router import router as appointment_router
 from app.concepts.pet.router import router as pet_router
 from app.database import init_db
 
@@ -24,6 +25,7 @@ app = FastAPI(
 
 app.include_router(pet_router)
 app.include_router(adoption_router)
+app.include_router(appointment_router)
 
 
 @app.get("/", include_in_schema=False)

@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy.orm import Session
 
 from app.concepts.pet import actions
-from app.concepts.pet.actions import PetNotAvailable, PetNotFound
+from app.concepts.pet.actions import PetNotAvailableError, PetNotFoundError
 from app.concepts.pet.models import PetIn, PetStatus
 
 
@@ -27,11 +27,11 @@ class TestRemove:
         assert record.action == "remove"
         assert record.payload.id == created_pet.id
 
-        with pytest.raises(PetNotFound):
+        with pytest.raises(PetNotFoundError):
             actions.get(test_session, created_pet.id)
 
     def test_remove_not_found(self, test_session: Session) -> None:
-        with pytest.raises(PetNotFound):
+        with pytest.raises(PetNotFoundError):
             actions.remove(test_session, "nonexistent-id")
 
 
@@ -56,7 +56,7 @@ class TestMarkUnavailable:
         assert record.action == "mark_unavailable"
 
     def test_mark_unavailable_not_found(self, test_session: Session) -> None:
-        with pytest.raises(PetNotFound):
+        with pytest.raises(PetNotFoundError):
             asyncio.run(
                 actions.mark_unavailable(test_session, "nonexistent-id", reason="test")
             )
@@ -66,7 +66,7 @@ class TestMarkUnavailable:
     ) -> None:
         asyncio.run(actions.mark_unavailable(test_session, created_pet.id))
 
-        with pytest.raises(PetNotAvailable):
+        with pytest.raises(PetNotAvailableError):
             asyncio.run(actions.mark_unavailable(test_session, created_pet.id))
 
 
@@ -80,7 +80,7 @@ class TestMarkAvailable:
         assert record.payload.status == PetStatus.AVAILABLE
 
     def test_mark_available_not_found(self, test_session: Session) -> None:
-        with pytest.raises(PetNotFound):
+        with pytest.raises(PetNotFoundError):
             asyncio.run(actions.mark_available(test_session, "nonexistent-id"))
 
 
@@ -92,7 +92,7 @@ class TestGet:
         assert pet.name == created_pet.name
 
     def test_get_not_found(self, test_session: Session) -> None:
-        with pytest.raises(PetNotFound):
+        with pytest.raises(PetNotFoundError):
             actions.get(test_session, "nonexistent-id")
 
 

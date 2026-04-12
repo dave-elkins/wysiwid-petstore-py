@@ -6,11 +6,11 @@ from . import store
 from .models import PetIn, PetOut, PetStatus
 
 
-class PetNotFound(Exception):
+class PetNotFoundError(Exception):
     pass
 
 
-class PetNotAvailable(Exception):
+class PetNotAvailableError(Exception):
     pass
 
 
@@ -31,7 +31,7 @@ def remove(db: Session, pet_id: str) -> ActionRecord:
     """Remove a pet from the store entirely."""
     pet_db = store.get_pet(db, pet_id)
     if not pet_db:
-        raise PetNotFound(f"Pet {pet_id} not found")
+        raise PetNotFoundError(f"Pet {pet_id} not found")
 
     pet_out = PetOut.model_validate(pet_db)
     store.delete_pet(db, pet_id)
@@ -44,9 +44,9 @@ async def mark_unavailable(
     """Mark a pet as unavailable (adopted, sick, reserved, etc.)."""
     pet_db = store.get_pet(db, pet_id)
     if not pet_db:
-        raise PetNotFound(f"Pet {pet_id} not found")
+        raise PetNotFoundError(f"Pet {pet_id} not found")
     if pet_db.status == PetStatus.UNAVAILABLE.value:
-        raise PetNotAvailable(f"Pet {pet_id} is already unavailable")
+        raise PetNotAvailableError(f"Pet {pet_id} is already unavailable")
 
     updated = store.set_pet_status(db, pet_id, PetStatus.UNAVAILABLE)
     pet_out = PetOut.model_validate(updated)
@@ -57,7 +57,7 @@ async def mark_available(db: Session, pet_id: str) -> ActionRecord:
     """Mark a previously unavailable pet as available again."""
     pet_db = store.get_pet(db, pet_id)
     if not pet_db:
-        raise PetNotFound(f"Pet {pet_id} not found")
+        raise PetNotFoundError(f"Pet {pet_id} not found")
 
     updated = store.set_pet_status(db, pet_id, PetStatus.AVAILABLE)
     pet_out = PetOut.model_validate(updated)
@@ -68,7 +68,7 @@ def get(db: Session, pet_id: str) -> PetOut:
     """Get a single pet by ID. Not an action — no ActionRecord."""
     pet_db = store.get_pet(db, pet_id)
     if not pet_db:
-        raise PetNotFound(f"Pet {pet_id} not found")
+        raise PetNotFoundError(f"Pet {pet_id} not found")
     return PetOut.model_validate(pet_db)
 
 
