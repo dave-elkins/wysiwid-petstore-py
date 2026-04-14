@@ -57,7 +57,7 @@ class TestGetAllPets:
         assert len(pets) == 2
 
     def test_get_all_pets_filters_by_status(self, test_session: Session) -> None:
-        pet1 = store.create_pet(
+        store.create_pet(
             test_session, name="Pet1", species="dog", breed=None, age_years=None
         )
         pet2 = store.create_pet(

@@ -1,4 +1,4 @@
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import BaseModel
 from sqlalchemy import String
@@ -7,7 +7,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.database import Base
 
 
-class PetStatus(str, Enum):
+class PetStatus(StrEnum):
     AVAILABLE = "available"
     UNAVAILABLE = "unavailable"
 

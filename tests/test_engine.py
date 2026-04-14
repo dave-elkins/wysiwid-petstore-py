@@ -15,7 +15,9 @@ class TestSyncEngine:
                 concept="test", action="sample", payload={"value": value}
             )
 
-        record = asyncio.run(engine.fire(test_session, sample_action, "hello"))
+        record = asyncio.run(
+            engine.fire(test_session, "test", "sample", sample_action, value="hello")
+        )
 
         assert record.concept == "test"
         assert record.action == "sample"
@@ -34,7 +36,11 @@ class TestSyncEngine:
                 concept="adoption", action="process", payload={"pet_id": pet_id}
             )
 
-        asyncio.run(engine.fire(test_session, adoption_process, "pet-123"))
+        asyncio.run(
+            engine.fire(
+                test_session, "adoption", "process", adoption_process, pet_id="pet-123"
+            )
+        )
 
         assert "sync_called_for_adoption_process" in call_log
 
@@ -49,7 +55,7 @@ class TestSyncEngine:
         async def other_action(db: Session) -> ActionRecord:
             return ActionRecord(concept="other", action="do", payload={})
 
-        asyncio.run(engine.fire(test_session, other_action))
+        asyncio.run(engine.fire(test_session, "other", "do", other_action))
 
         assert "should_not_be_called" not in call_log
 
@@ -68,7 +74,7 @@ class TestSyncEngine:
         async def adoption_process(db: Session) -> ActionRecord:
             return ActionRecord(concept="adoption", action="process", payload={})
 
-        asyncio.run(engine.fire(test_session, adoption_process))
+        asyncio.run(engine.fire(test_session, "adoption", "process", adoption_process))
 
         assert call_order == ["sync_one", "sync_two"]
 
@@ -83,6 +89,6 @@ class TestSyncEngine:
         async def test_action(db: Session) -> ActionRecord:
             return ActionRecord(concept="test", action="action", payload={})
 
-        asyncio.run(engine.fire(test_session, test_action))
+        asyncio.run(engine.fire(test_session, "test", "action", test_action))
 
         assert modified_values.get("called") is True

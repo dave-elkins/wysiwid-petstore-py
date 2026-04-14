@@ -3,10 +3,10 @@ from sqlalchemy.orm import Session
 from app.core import ActionRecord
 
 from . import store
-from .models import AdoptionIn, AdoptionOut
+from .models import AdoptionDB, AdoptionIn, AdoptionOut
 
 
-class AdoptionAlreadyExists(Exception):
+class AdoptionAlreadyExistsError(Exception):
     pass
 
 
@@ -14,13 +14,9 @@ async def process(db: Session, data: AdoptionIn) -> ActionRecord:
     """Record a pet adoption."""
     # Adoption's operational principle: one adoption per pet_id.
     # We enforce this here — not in the DB, not in Pet.
-    existing = (
-        db.query(store.AdoptionDB)
-        .filter(store.AdoptionDB.pet_id == data.pet_id)
-        .first()
-    )
+    existing = db.query(AdoptionDB).filter(AdoptionDB.pet_id == data.pet_id).first()
     if existing:
-        raise AdoptionAlreadyExists(f"Pet {data.pet_id} has already been adopted")
+        raise AdoptionAlreadyExistsError(f"Pet {data.pet_id} has already been adopted")
 
     adoption_db = store.create_adoption(
         db,

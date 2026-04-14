@@ -39,4 +39,4 @@ class TestProcessAdoption:
         response = client.post("/adoptions/", json=duplicate_payload)
 
         assert response.status_code == 409
-        assert "already been adopted" in response.json()["detail"]
+        assert "not available for adoption" in response.json()["detail"]

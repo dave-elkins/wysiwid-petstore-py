@@ -4,7 +4,6 @@ import pytest
 from sqlalchemy.orm import Session
 
 from app.concepts.adoption import actions, store
-from app.concepts.adoption.actions import AdoptionAlreadyExists
 from app.concepts.adoption.models import AdoptionIn
 from app.concepts.pet import store as pet_store
 
@@ -63,5 +62,5 @@ class TestProcess:
             adopter_name="Second Owner",
             adopter_email="second@example.com",
         )
-        with pytest.raises(AdoptionAlreadyExists):
+        with pytest.raises(actions.AdoptionAlreadyExistsError):
             asyncio.run(actions.process(test_session, duplicate_data))
