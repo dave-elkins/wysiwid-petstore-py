@@ -45,3 +45,15 @@ def get_appointments_by_status(
     db: Session, status: AppointmentStatus
 ) -> list[AppointmentDB]:
     return db.query(AppointmentDB).filter(AppointmentDB.status == status.value).all()
+
+
+def get_upcoming(db: Session) -> list[AppointmentDB]:
+    now = datetime.now()
+    return (
+        db.query(AppointmentDB)
+        .filter(
+            AppointmentDB.timeslot > now,
+            AppointmentDB.status == AppointmentStatus.BOOKED.value,
+        )
+        .all()
+    )

@@ -24,3 +24,12 @@ def create_adoption(
 
 def get_adoption(db: Session, adoption_id: str) -> AdoptionDB | None:
     return db.query(AdoptionDB).filter(AdoptionDB.id == adoption_id).first()
+
+
+def get_recent(db: Session, limit: int = 5) -> list[AdoptionDB]:
+    return (
+        db.query(AdoptionDB)
+        .order_by(AdoptionDB.adopted_at.desc())
+        .limit(limit)
+        .all()
+    )

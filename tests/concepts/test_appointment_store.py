@@ -107,6 +107,41 @@ class TestGetAppointmentsByPet:
         assert all(a.pet_id == pet_id for a in appointments)
 
 
+class TestGetUpcoming:
+    def test_get_upcoming_returns_future_booked(self, test_session: Session) -> None:
+        future = datetime.now(UTC) + timedelta(days=1)
+        past = datetime.now(UTC) - timedelta(days=1)
+
+        future_appt = store.create_appointment(
+            test_session,
+            pet_id="pet-future",
+            customer_email="future@example.com",
+            timeslot=future,
+        )
+        store.create_appointment(
+            test_session,
+            pet_id="pet-past",
+            customer_email="past@example.com",
+            timeslot=past,
+        )
+        cancelled_future = store.create_appointment(
+            test_session,
+            pet_id="pet-cancelled",
+            customer_email="cancelled@example.com",
+            timeslot=future,
+        )
+        store.update_appointment_status(
+            test_session, cancelled_future.id, AppointmentStatus.CANCELLED
+        )
+
+        upcoming = store.get_upcoming(test_session)
+
+        upcoming_ids = [a.id for a in upcoming]
+        assert future_appt.id in upcoming_ids
+        assert cancelled_future.id not in upcoming_ids
+        assert all(a.id == future_appt.id for a in upcoming)
+
+
 class TestGetAppointmentsByStatus:
     def test_get_appointments_by_status_filters_correctly(
         self, test_session: Session

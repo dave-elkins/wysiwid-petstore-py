@@ -55,3 +55,53 @@ class TestGetAdoption:
     def test_get_adoption_not_found(self, test_session: Session) -> None:
         result = store.get_adoption(test_session, "nonexistent-id")
         assert result is None
+
+
+class TestGetRecent:
+    def test_get_recent_returns_most_recent_first(self, test_session: Session) -> None:
+        from app.concepts.pet import store as pet_store
+
+        pet = pet_store.create_pet(
+            test_session, name="Pet", species="dog", breed=None, age_years=None
+        )
+
+        old = store.create_adoption(
+            test_session,
+            pet_id=pet.id,
+            adopter_name="Old",
+            adopter_email="old@x.com",
+        )
+        new = store.create_adoption(
+            test_session,
+            pet_id=pet.id,
+            adopter_name="New",
+            adopter_email="new@x.com",
+        )
+
+        recent = store.get_recent(test_session, limit=5)
+
+        assert len(recent) >= 2
+        assert recent[0].id == new.id
+        assert recent[1].id == old.id
+
+    def test_get_recent_respects_limit(self, test_session: Session) -> None:
+        from app.concepts.pet import store as pet_store
+
+        pet = pet_store.create_pet(
+            test_session, name="Pet", species="dog", breed=None, age_years=None
+        )
+
+        for i in range(5):
+            store.create_adoption(
+                test_session,
+                pet_id=pet.id,
+                adopter_name=f"User{i}",
+                adopter_email=f"u{i}@x.com",
+            )
+
+        recent = store.get_recent(test_session, limit=3)
+        assert len(recent) == 3
+
+    def test_get_recent_empty(self, test_session: Session) -> None:
+        recent = store.get_recent(test_session, limit=5)
+        assert recent == []
