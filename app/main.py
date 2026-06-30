@@ -7,7 +7,11 @@ from fastapi.responses import RedirectResponse
 from app.concepts.adoption.router import router as adoption_router
 from app.concepts.appointments.router import router as appointment_router
 from app.concepts.pet.router import router as pet_router
+from app.concepts.waitlist.router import router as waitlist_router
 from app.database import init_db
+from app.syncs import overview_syncs  # noqa: F401 — registers sync rules on engine
+from app.views.store_overview.router import router as store_overview_router
+from app.views.waitlist_summary_router import router as waitlist_summary_router
 
 
 @asynccontextmanager
@@ -26,6 +30,9 @@ app = FastAPI(
 app.include_router(pet_router)
 app.include_router(adoption_router)
 app.include_router(appointment_router)
+app.include_router(waitlist_router)
+app.include_router(waitlist_summary_router)
+app.include_router(store_overview_router)
 
 
 @app.get("/", include_in_schema=False)
