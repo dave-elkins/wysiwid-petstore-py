@@ -6,11 +6,7 @@ from .models import StoreOverviewDB
 
 
 def get_overview(db: Session) -> StoreOverviewDB | None:
-    return (
-        db.query(StoreOverviewDB)
-        .filter(StoreOverviewDB.id == "singleton")
-        .first()
-    )
+    return db.query(StoreOverviewDB).filter(StoreOverviewDB.id == "singleton").first()
 
 
 def upsert_overview(db: Session, **fields: Any) -> StoreOverviewDB:

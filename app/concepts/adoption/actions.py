@@ -10,17 +10,21 @@ class AdoptionAlreadyExistsError(Exception):
     pass
 
 
-async def process(db: Session, data: AdoptionIn) -> ActionRecord:
-    """Record a pet adoption."""
-    # Adoption's operational principle: one adoption per pet_id.
-    # We enforce this here — not in the DB, not in Pet.
-    existing = db.query(AdoptionDB).filter(AdoptionDB.pet_id == data.pet_id).first()
+async def process(db: Session, data: AdoptionIn, pet_id: str) -> ActionRecord:
+    existing = (
+        db.query(AdoptionDB)
+        .filter(AdoptionDB.reservation_id == data.reservation_id)
+        .first()
+    )
     if existing:
-        raise AdoptionAlreadyExistsError(f"Pet {data.pet_id} has already been adopted")
+        raise AdoptionAlreadyExistsError(
+            f"Reservation {data.reservation_id} has already been converted to an adoption"
+        )
 
     adoption_db = store.create_adoption(
         db,
-        pet_id=data.pet_id,
+        reservation_id=data.reservation_id,
+        pet_id=pet_id,
         adopter_name=data.adopter_name,
         adopter_email=data.adopter_email,
     )

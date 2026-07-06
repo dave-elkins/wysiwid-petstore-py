@@ -2,12 +2,9 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.concepts.adoption.models import AdoptionIn
 from app.concepts.notification import actions as notification_actions
 from app.concepts.notification.models import NotificationIn
 from app.concepts.pet import actions as pet_actions
-from app.concepts.pet import store as pet_store
-from app.concepts.pet.models import PetStatus
 from app.core import ActionRecord
 from app.engine import engine
 
@@ -17,18 +14,27 @@ class PetNotAvailableForAdoptionError(Exception):
 
 
 @engine.guard("adoption", "process")
-async def guard_pet_must_be_available(db: Session, kwargs: dict[str, Any]) -> None:
-    """Block adoption.process if the target pet is not available."""
+async def guard_reservation_must_be_valid(db: Session, kwargs: dict[str, Any]) -> None:
+    """Block adoption.process if the reservation is not in a valid status."""
+    from app.concepts.adoption.models import AdoptionIn
+    from app.concepts.reservation import store as reservation_store
+    from app.concepts.reservation.models import ReservationStatus
+
     data = kwargs.get("data")
     if not isinstance(data, AdoptionIn):
         raise TypeError("Expected AdoptionIn")
-    pet = pet_store.get_pet(db, data.pet_id)
 
-    if not pet:
-        raise PetNotAvailableForAdoptionError(f"Pet {data.pet_id} does not exist")
-    if pet.status != PetStatus.AVAILABLE:
+    reservation = reservation_store.get_reservation(db, data.reservation_id)
+    if not reservation:
         raise PetNotAvailableForAdoptionError(
-            f"Pet {data.pet_id} is not available for adoption"
+            f"Reservation {data.reservation_id} does not exist"
+        )
+    if reservation.status not in (
+        ReservationStatus.CONVERTED.value,
+        ReservationStatus.ACTIVE.value,
+    ):
+        raise PetNotAvailableForAdoptionError(
+            f"Reservation {data.reservation_id} cannot be converted: status is {reservation.status}"
         )
 
 

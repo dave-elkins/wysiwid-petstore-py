@@ -8,9 +8,7 @@ from . import waitlist_summary
 router = APIRouter(prefix="/views", tags=["views"])
 
 
-@router.get(
-    "/waitlist-summary", response_model=waitlist_summary.WaitlistSummaryOut
-)
+@router.get("/waitlist-summary", response_model=waitlist_summary.WaitlistSummaryOut)
 async def get_waitlist_summary(
     db: Session = Depends(get_db),
 ) -> waitlist_summary.WaitlistSummaryOut:

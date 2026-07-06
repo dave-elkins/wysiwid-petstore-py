@@ -7,10 +7,15 @@ from .models import AdoptionDB
 
 
 def create_adoption(
-    db: Session, pet_id: str, adopter_name: str, adopter_email: str
+    db: Session,
+    reservation_id: str,
+    pet_id: str,
+    adopter_name: str,
+    adopter_email: str,
 ) -> AdoptionDB:
     adoption = AdoptionDB(
         id=str(uuid.uuid4()),
+        reservation_id=reservation_id,
         pet_id=pet_id,
         adopter_name=adopter_name,
         adopter_email=adopter_email,
@@ -28,8 +33,5 @@ def get_adoption(db: Session, adoption_id: str) -> AdoptionDB | None:
 
 def get_recent(db: Session, limit: int = 5) -> list[AdoptionDB]:
     return (
-        db.query(AdoptionDB)
-        .order_by(AdoptionDB.adopted_at.desc())
-        .limit(limit)
-        .all()
+        db.query(AdoptionDB).order_by(AdoptionDB.adopted_at.desc()).limit(limit).all()
     )
