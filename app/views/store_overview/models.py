@@ -17,9 +17,7 @@ class StoreOverviewDB(Base):
     recent_adoptions: Mapped[Sequence[dict[str, Any]]] = mapped_column(
         JSON, default=list
     )
-    available_pets: Mapped[Sequence[dict[str, Any]]] = mapped_column(
-        JSON, default=list
-    )
+    available_pets: Mapped[Sequence[dict[str, Any]]] = mapped_column(JSON, default=list)
 
 
 class StoreOverviewOut(BaseModel):

@@ -18,10 +18,16 @@ async def sync_refresh_on_adoption(db: Session, record: ActionRecord) -> None:
     await overview_actions.refresh(db)
 
 
+@engine.on("reservation", "create")
+@engine.on("reservation", "expire")
+@engine.on("reservation", "cancel")
+@engine.on("reservation", "convert_to_adoption")
+async def sync_refresh_on_reservation_change(db: Session, record: ActionRecord) -> None:
+    await overview_actions.refresh(db)
+
+
 @engine.on("appointment", "book")
 @engine.on("appointment", "cancel")
 @engine.on("appointment", "mark_completed")
-async def sync_refresh_on_appointment_change(
-    db: Session, record: ActionRecord
-) -> None:
+async def sync_refresh_on_appointment_change(db: Session, record: ActionRecord) -> None:
     await overview_actions.refresh(db)

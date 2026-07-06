@@ -17,6 +17,7 @@ from app.core import ActionRecord
 
 @dataclass
 class MockAdoptionPayload:
+    reservation_id: str | None = None
     pet_id: str | None = None
     adopter_email: str | None = None
     adopter_name: str | None = None
@@ -72,14 +73,21 @@ class TestAdoptionSyncsIntegration:
     ) -> None:
         from app.concepts.adoption import actions as adoption_actions
         from app.concepts.adoption.models import AdoptionIn
+        from app.concepts.reservation import store as reservation_store
         from app.engine import engine
 
         pet = pet_store.create_pet(
             test_session, name="Buddy", species="dog", breed=None, age_years=None
         )
+        reservation = reservation_store.create_reservation(
+            test_session,
+            pet_id=pet.id,
+            customer_name="John Doe",
+            customer_email="john@example.com",
+        )
 
         adoption_data = AdoptionIn(
-            pet_id=pet.id,
+            reservation_id=reservation.id,
             adopter_name="John Doe",
             adopter_email="john@example.com",
         )
@@ -90,6 +98,7 @@ class TestAdoptionSyncsIntegration:
                 "process",
                 adoption_actions.process,
                 data=adoption_data,
+                pet_id=pet.id,
             )
         )
 
@@ -99,14 +108,21 @@ class TestAdoptionSyncsIntegration:
     def test_adoption_process_sends_notification(self, test_session: Session) -> None:
         from app.concepts.adoption import actions as adoption_actions
         from app.concepts.adoption.models import AdoptionIn
+        from app.concepts.reservation import store as reservation_store
         from app.engine import engine
 
         pet = pet_store.create_pet(
             test_session, name="Fluffy", species="cat", breed=None, age_years=None
         )
+        reservation = reservation_store.create_reservation(
+            test_session,
+            pet_id=pet.id,
+            customer_name="Jane Doe",
+            customer_email="jane@example.com",
+        )
 
         adoption_data = AdoptionIn(
-            pet_id=pet.id,
+            reservation_id=reservation.id,
             adopter_name="Jane Doe",
             adopter_email="jane@example.com",
         )
@@ -117,6 +133,7 @@ class TestAdoptionSyncsIntegration:
                 "process",
                 adoption_actions.process,
                 data=adoption_data,
+                pet_id=pet.id,
             )
         )
 

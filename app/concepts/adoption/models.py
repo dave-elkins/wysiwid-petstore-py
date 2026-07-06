@@ -11,20 +11,22 @@ class AdoptionDB(Base):
     __tablename__ = "adoptions"
 
     id: Mapped[str] = mapped_column(String, primary_key=True)
-    pet_id: Mapped[str] = mapped_column(String, nullable=False)  # uninterpreted atom
+    reservation_id: Mapped[str] = mapped_column(String, nullable=False)
+    pet_id: Mapped[str] = mapped_column(String, nullable=False)
     adopter_name: Mapped[str] = mapped_column(String, nullable=False)
     adopter_email: Mapped[str] = mapped_column(String, nullable=False)
     adopted_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
 
 
 class AdoptionIn(BaseModel):
-    pet_id: str
+    reservation_id: str
     adopter_name: str
     adopter_email: str
 
 
 class AdoptionOut(BaseModel):
     id: str
+    reservation_id: str
     pet_id: str
     adopter_name: str
     adopter_email: str

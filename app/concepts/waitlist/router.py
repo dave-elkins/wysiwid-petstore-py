@@ -12,9 +12,7 @@ router = APIRouter(prefix="/waitlist", tags=["waitlist"])
 
 
 @router.post("/", response_model=WaitlistOut, status_code=201)
-async def join_waitlist(
-    data: WaitlistIn, db: Session = Depends(get_db)
-) -> WaitlistOut:
+async def join_waitlist(data: WaitlistIn, db: Session = Depends(get_db)) -> WaitlistOut:
     record = await actions.join(db, data)
     return cast(WaitlistOut, record.payload)
 
