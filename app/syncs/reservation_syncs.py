@@ -59,6 +59,28 @@ async def sync_release_pet_on_reservation_end(
 
 
 @engine.on("reservation", "expire")
+async def sync_cancel_appointments_on_expiry(
+    db: Session, record: ActionRecord
+) -> None:
+    from app.concepts.appointments import actions as appt_actions
+    from app.concepts.appointments import store as appt_store
+
+    appointments = appt_store.get_active_for_pet_and_customer(
+        db,
+        pet_id=record.payload.pet_id,
+        customer_email=record.payload.customer_email,
+    )
+    for appt in appointments:
+        await engine.fire(
+            db,
+            "appointment",
+            "cancel",
+            appt_actions.cancel,
+            appointment_id=appt.id,
+        )
+
+
+@engine.on("reservation", "expire")
 async def sync_notify_reservation_expired(db: Session, record: ActionRecord) -> None:
     notification_data = NotificationIn(
         recipient_email=record.payload.customer_email,

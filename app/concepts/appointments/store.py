@@ -47,6 +47,20 @@ def get_appointments_by_status(
     return db.query(AppointmentDB).filter(AppointmentDB.status == status.value).all()
 
 
+def get_active_for_pet_and_customer(
+    db: Session, pet_id: str, customer_email: str
+) -> list[AppointmentDB]:
+    return (
+        db.query(AppointmentDB)
+        .filter(
+            AppointmentDB.pet_id == pet_id,
+            AppointmentDB.customer_email == customer_email,
+            AppointmentDB.status == AppointmentStatus.BOOKED.value,
+        )
+        .all()
+    )
+
+
 def get_upcoming(db: Session) -> list[AppointmentDB]:
     now = datetime.now()
     return (
